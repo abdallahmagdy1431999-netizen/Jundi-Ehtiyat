@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,15 +28,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract v1.11 source
-        run: unzip -q Jundi-Ehtiyat-v1.11-Development.zip -d source
+      - name: Locate Android project
+        run: |
+          PROJECT_DIR=$(find . -type f -name settings.gradle -o -name settings.gradle.kts | grep 'MyProgress-Android-Cloud-Build/MyProgress/' | head -n 1 | xargs -r dirname)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Android project folder not found"
+            find . -maxdepth 5 -type f | head -200
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Found project: $PROJECT_DIR"
 
       - name: Build APK
-        run: gradle --no-daemon -p source/MyProgress-Android-Cloud-Build/MyProgress assembleDebug
+        run: gradle --no-daemon -p "$PROJECT_DIR" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Jundi-Ehtiyat-v1.11-APK
-          path: source/MyProgress-Android-Cloud-Build/MyProgress/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
